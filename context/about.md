@@ -74,6 +74,6 @@ Accounting for discovery and backtracking saves steps in expectation. The MDP ca
 2. Choose 1,000 episodes and Run experiment. Exact weighted results reproduce the table; seeded sample averages approximate it.
 3. Download the CSV to keep the configuration and results. Reusing the seed repeats the sampled episodes for every strategy.
 
-Source and local setup: https://github.com/dannydee39/cse353-maze-game. With Node.js 22, run `npm ci` and `npm run dev`. Verify with `npm test` and `npm run build`. React, TypeScript, and Vite; the engine and planners run entirely in the browser.
+Source and local setup: https://github.com/dannydee39/cse352-maze-game. With Node.js 22, run `npm ci` and `npm run dev`. Verify with `npm test` and `npm run build`. React, TypeScript, and Vite; the engine and planners run entirely in the browser.
 
 These results assume known probabilities, independent fixed doors, and exact observations. Planning times vary by device.

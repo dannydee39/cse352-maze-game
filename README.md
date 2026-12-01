@@ -4,7 +4,7 @@ A playable maze project built with React, TypeScript, Vite, and SVG. Use arrow k
 
 ## GitHub Pages
 
-Site address: https://dannydee39.github.io/cse353-maze-game/
+Site address: https://dannydee39.github.io/cse352-maze-game/
 
 The `Deploy to GitHub Pages` workflow tests, builds, and publishes the site after pushes to `main`. The repository's Pages source must be set to **GitHub Actions**. It can also be deployed manually from the Actions tab. Vite uses relative asset paths so the app and experiment worker work under the repository subpath.
 

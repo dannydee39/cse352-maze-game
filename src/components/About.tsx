@@ -90,7 +90,7 @@ export default function About() {
         </ol>
         <details className="about-local">
           <summary>Source &amp; local setup</summary>
-          <p><a href="https://github.com/dannydee39/cse353-maze-game">Clone the GitHub repository</a>, use Node.js 22, then run:</p>
+          <p><a href="https://github.com/dannydee39/cse352-maze-game">Clone the GitHub repository</a>, use Node.js 22, then run:</p>
           <pre className="about-code"><code>{`npm ci
 npm run dev
 # Verify the engine and planner:
