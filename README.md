@@ -27,10 +27,10 @@ npm run build
 ## What is implemented
 
 - Three tabs: Play, Agent demonstrations, and About.
-- Three shared 8 by 8 layouts available in Play and Agent Demo: Courtyard, Cheap to check, and Expensive to check. The Play board header selects the layout and starts a fresh run with the active seed.
+- Five shared 8 by 8 layouts available in Play and Agent Demo: The courtyard, Courtyard 2, Courtyard 3, Cheap to check, and Expensive to check. The Play board header selects the layout and starts a fresh run with the active seed.
 - Seeded episodes, replay, movement controls, free observations, step count, and completion.
 - A two-agent demonstration comparing a selectable BFS strategy (cautious, optimistic, or probability threshold) on the left with the Belief-state MDP on the right. Changing strategy restarts both agents on the same applied setup.
-- Three maze layouts, a distinct setup panel, and a separate simulation toolbar with run/pause/step/restart, configurable probabilities, seed, threshold, and a playback speed slider.
+- A distinct setup panel and a separate simulation toolbar with run/pause/step/restart, configurable probabilities, seed, threshold, and a playback speed slider.
 - Two equal agent columns sized to the desktop viewport, with fixed-height descriptions, aligned mazes, and compact metrics/knowledge footers. Setup, playback, and spectator door probabilities/true states share a side column without revealing hidden outcomes to agents.
 - Conditional planned paths, stable decision explanations, and expected remaining steps for the MDP planner.
 - Exact weighted evaluation of all positive-probability door configurations, 100/1,000 paired sampled episodes, and CSV export. Experiments run in a Web Worker.
@@ -67,7 +67,9 @@ Replay resets the selected layout to the active seed; New expedition keeps that 
 
 The cheap-to-check and expensive-to-check presets both span all eight rows and columns. They share a four-step approach to the decision, a 17-step door-free route, and an 11-step open shortcut. A failed optimistic shortcut takes 19 or 29 steps respectively, including backtracking. At 50% open, their shortcut expectations are 15 and 20 steps. The MDP planner checks the cheap shortcut and takes the safe route in the expensive preset.
 
-These two presets contain only their shared approach, safe route, and shortcut, with unused grid positions rendered as blank space. Courtyard retains its full maze. The same map validation and movement rules apply to all three layouts.
+These two presets contain only their shared approach, safe route, and shortcut, with unused grid positions rendered as blank space. The three courtyard layouts retain full mazes. The same map validation and movement rules apply to all five layouts.
+
+Courtyard 2 has a 32-step door-free route with an 80% early shortcut and a 30% later shortcut; both open shorten the route to 16 steps. Courtyard 3 has a 24-step door-free route with a 35% first shortcut and a more valuable 75% second shortcut; both open shorten the route to 14 steps. Their fixed layout seeds are separate from episode seeds. Each courtyard door requires a detour to discover and remains useful when the other door is open.
 
 Exact weighted steps are distinct from sample averages. A long trip means more steps than the shortest door-free route in that preset. Planning time includes creating a fresh planner and its decisions within the episode, with per-episode caches; it excludes engine movement, animation, and rendering. It depends on browser/device/JIT behavior, so small timing differences are noisy. CSV export includes initial and total planning times, configuration metadata, the long-trip threshold, and implementation version. Failures produce no mean-step score rather than being silently counted as completed trips. The movement watchdog is a bug check, not the planning horizon.
 

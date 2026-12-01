@@ -41,10 +41,17 @@ export function defineMaze(input: Maze): Maze {
   return Object.freeze({ ...input, corridors, doors });
 }
 
-/** One fixed layout. Episode seeds change door outcomes, not the public maze. */
-function courtyard(): Maze {
+interface CourtyardOptions {
+  id: string;
+  name: string;
+  layoutSeed: number;
+  probabilities: readonly [number, number];
+}
+
+/** Fixed layout seeds build the library; episode seeds only change door outcomes. */
+export function createCourtyard({ id, name, layoutSeed, probabilities }: CourtyardOptions): Maze {
   const size = 8;
-  const random = seededRandom(99);
+  const random = seededRandom(layoutSeed);
   const corridors: Edge[] = [];
   const edges: Edge[] = [];
   for (let a = 0; a < size ** 2; a++) for (const action of ['east', 'south'] as const) {
@@ -128,8 +135,8 @@ function courtyard(): Maze {
   if (!selected) throw new Error('Courtyard needs two separated shortcuts that require checking.');
   selected.sort((a, b) => a.approach - b.approach);
   const [first, second] = selected.map(candidate => candidate.edge);
-  return defineMaze({ id: 'courtyard', name: 'The courtyard', size, start, exit, corridors,
-    doors: [{ id: 'A', edge: first, probability: 0.65 }, { id: 'B', edge: second, probability: 0.4 }] });
+  return defineMaze({ id, name, size, start, exit, corridors,
+    doors: [{ id: 'A', edge: first, probability: probabilities[0] }, { id: 'B', edge: second, probability: probabilities[1] }] });
 }
 
-export const DEFAULT_MAZE = courtyard();
+export const DEFAULT_MAZE = createCourtyard({ id: 'courtyard', name: 'The courtyard', layoutSeed: 99, probabilities: [0.65, 0.4] });

@@ -37,8 +37,7 @@ describe('minimal shortcut maps', () => {
   });
 });
 
-describe('courtyard shortcuts', () => {
-  const maze = DEFAULT_MAZE;
+describe.each(PRESETS.filter(({ maze }) => maze.id.startsWith('courtyard')))('$maze.name shortcuts', ({ maze }) => {
   const manhattan = (a: number, b: number) => Math.abs(a % maze.size - b % maze.size)
     + Math.abs(Math.floor(a / maze.size) - Math.floor(b / maze.size));
 
@@ -59,7 +58,9 @@ describe('courtyard shortcuts', () => {
     const onlyA = cost(true, false);
     const onlyB = cost(false, true);
     const both = cost(true, true);
-    expect([closed, onlyA, onlyB, both]).toEqual([26, 20, 20, 18]);
+    if (maze.id === 'courtyard') expect([closed, onlyA, onlyB, both]).toEqual([26, 20, 20, 18]);
+    expect(maze.size).toBe(8);
+    expect(indexMaze(maze).every(connections => connections.length > 0)).toBe(true);
     expect(onlyA).toBeLessThanOrEqual(closed - 4);
     expect(onlyB).toBeLessThanOrEqual(closed - 4);
     expect(both).toBeLessThanOrEqual(Math.min(onlyA, onlyB) - 2);
@@ -78,16 +79,18 @@ describe('courtyard shortcuts', () => {
       }
     }
     const run = new AgentRun(maze, 'cautious', 0.7, createSession(maze, 1)).finish();
-    expect(run.observation.steps).toBe(26);
+    expect(run.observation.steps).toBe(doorFreeDistance(maze));
     expect(run.observation.knowledge).toEqual({ A: 'unknown', B: 'unknown' });
   });
 
   it('makes considering uncertain doors better in expectation than ignoring them', () => {
     const report = evaluateExperiment({ maze, seed: 1, trials: 1, threshold: 0.7 });
     const means = Object.fromEntries(report.exact.map(row => [row.strategy, row.meanSteps]));
-    expect(means.cautious).toBe(26);
-    expect(means.mdp).toBeCloseTo(23.5);
-    expect(means.optimistic).toBeCloseTo(30.9);
+    expect(means.cautious).toBeCloseTo(doorFreeDistance(maze));
+    if (maze.id === 'courtyard') {
+      expect(means.mdp).toBeCloseTo(23.5);
+      expect(means.optimistic).toBeCloseTo(30.9);
+    }
     expect(new MdpSolver(maze).expectedInitialCost()).toBeLessThan(doorFreeDistance(maze));
   });
 });
