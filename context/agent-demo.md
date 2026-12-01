@@ -2,11 +2,11 @@
 
 ## Current implementation
 
-The Agent Demo tab shows all four strategies simultaneously, with fixed technical titles and less-emphasized plain-English descriptions. Strategy selectors are not used. The four sessions share a maze layout, opening probabilities, and seed, but maintain independent positions and observations.
+The Agent Demo tab compares two strategies side by side. The left panel selects Cautious BFS, Optimistic BFS (the default), or Probability-threshold BFS from a dropdown. The right panel always shows the Belief-state MDP. Both sessions share a maze layout, opening probabilities, and seed, but maintain independent positions and observations. Switching the BFS strategy pauses and restarts both sessions on the applied configuration.
 
 The Comparison setup panel emphasizes Maze layout, with a smaller episode seed for reproducibility and expandable probability/threshold settings. Apply setup starts a new comparison. A separate Simulation toolbar provides Run/Pause/Step/Restart, a speed slider from 1 to 10 steps per second, and planned-path visibility. Setup edits pause playback until applied. Changing tabs preserves the comparison and pauses animation.
 
-The desktop workspace fits a 2×2 strategy grid to the available window height. Each maze uses its card’s full height, with the strategy heading, description, metrics, and vertical door-knowledge list in a slim information column beside it. The current decision is available by hovering over the status. On smaller screens the information returns above and below the maze and the layout flows vertically.
+The desktop workspace fits two equal strategy columns to the available window height. Matching fixed-height headers reserve equal space for the selector/title and plain-English description, keeping the mazes aligned when the selection changes. Metrics and vertical door knowledge share a compact footer below each maze. On phones the panels stack vertically. The experiment section below continues evaluating all four strategies independently of the selected live comparison.
 
 Door markers show a probability ring, the door letter, and its exact opening percentage. A separate badge shows this agent’s knowledge: `?` unknown, `✓` open, or `×` closed. Revealed open doors turn sage green; closed doors turn dark with light lettering and a solid doorway line. Unknown markers have translucent centers so dashed doorway and route lines remain visible. The ring retains the original opening probability after discovery. Markers keep compact screen sizes as the maze scales and are shared with the playable view.
 
@@ -17,6 +17,8 @@ Courtyard uses a fixed shuffled spanning tree. Door candidates must be at least 
 At the default probabilities (A 65%, B 40%), exact expected episode costs are 26 steps for cautious BFS and the 70% threshold strategy, 30.9 for optimistic BFS, and 23.5 for the belief-state MDP. These costs include checking and backtracking, unlike the shortest routes with already-known outcomes above. Following the safe route reveals neither door.
 
 The experiment section evaluates all positive-probability door configurations and 100 or 1,000 paired sampled episodes in a Web Worker. It reports expected/mean steps, total planning time per episode, completion, and the probability/frequency of taking more steps than the preset’s shortest door-free route. Exact and sampled results are labeled separately and can be exported as CSV. Planning caches start fresh per episode and are reused within it. Timing excludes movement, rendering, and animation.
+
+Cheap to check and Expensive to check span the full 8×8 footprint using a shared four-step approach, the safe route, and the uncertain shortcut. Unused grid positions have no room floors or maze walls in either Play or Agent Demo. Including the approach, their safe route costs 17 steps, an open shortcut costs 11, and failed checks cost 19/29. The added approach preserves the previous checking tradeoff and probability cutoffs; the maze verification algorithm is unchanged.
 
 ## Experimental question
 

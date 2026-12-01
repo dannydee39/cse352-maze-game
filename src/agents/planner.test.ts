@@ -3,10 +3,39 @@ import { createSession, createSessionWithDoors } from '../core/engine';
 import type { Maze } from '../core/types';
 import { DEFAULT_MAZE } from '../core/maze';
 import { createPlanner, MdpSolver, STRATEGIES } from './planner';
-import { doorFreeDistance, shortestPath } from './pathfinding';
-import { PRESETS, withProbabilities } from './presets';
+import { doorFreeDistance, indexMaze, shortestPath } from './pathfinding';
+import { PRESETS, withProbabilities } from '../core/presets';
 import { enumerateWorlds, evaluateExperiment } from './evaluation';
 import { AgentRun } from './runner';
+
+function atShortcutJunction(maze: Maze, seed = 1) {
+  const session = createSession(maze, seed);
+  for (let step = 0; step < 4; step++) session.step('south');
+  return session.getObservation();
+}
+
+describe('minimal shortcut maps', () => {
+  it('spans all eight rows and columns using only the approach and two useful routes', () => {
+    for (const [index, { maze }] of PRESETS.slice(0, 2).entries()) {
+      const graph = indexMaze(maze);
+      const rooms = graph.flatMap((connections, cell) => connections.length ? [cell] : []);
+      expect(maze.size).toBe(8);
+      expect(rooms).toHaveLength(24);
+      expect(new Set(rooms.map(cell => Math.floor(cell / maze.size))).size).toBe(8);
+      expect(new Set(rooms.map(cell => cell % maze.size)).size).toBe(8);
+      expect(graph[maze.start]).toHaveLength(1);
+      expect(graph[32]).toHaveLength(3);
+      expect(rooms.every(cell => cell === maze.start || cell === 32 || graph[cell].length === 2)).toBe(true);
+      expect(doorFreeDistance(maze)).toBe(17);
+      for (const open of [false, true]) {
+        const result = new AgentRun(maze, 'optimistic', 0.7, createSessionWithDoors(maze, { A: open })).finish();
+        expect(result.error).toBeNull();
+        expect(result.observation.complete).toBe(true);
+        expect(result.observation.steps).toBe(open ? 11 : index === 0 ? 29 : 19);
+      }
+    }
+  });
+});
 
 describe('courtyard shortcuts', () => {
   const maze = DEFAULT_MAZE;
@@ -71,15 +100,15 @@ describe('exact MDP decisions', () => {
   it('weighs identical shortcut benefits against different checking costs', () => {
     const expensive = PRESETS[0].maze;
     const cheap = PRESETS[1].maze;
-    expect(doorFreeDistance(expensive)).toBe(13);
-    expect(doorFreeDistance(cheap)).toBe(13);
-    expect(new MdpSolver(expensive).expectedInitialCost()).toBe(13);
-    expect(new MdpSolver(cheap).expectedInitialCost()).toBeCloseTo(11);
+    expect(doorFreeDistance(expensive)).toBe(17);
+    expect(doorFreeDistance(cheap)).toBe(17);
+    expect(new MdpSolver(expensive).expectedInitialCost()).toBe(17);
+    expect(new MdpSolver(cheap).expectedInitialCost()).toBeCloseTo(15);
     const highProbability = withProbabilities(expensive, [0.8]);
-    expect(new MdpSolver(highProbability).expectedInitialCost()).toBeCloseTo(10.6);
-    expect(createPlanner(expensive, 'mdp').plan(createSession(expensive, 1).getObservation()).action).toBe('south');
-    expect(createPlanner(expensive, 'mdp').plan(createSession(expensive, 1).getObservation()).intention).toBe('Follow a known route to the exit');
-    expect(createPlanner(highProbability, 'mdp').plan(createSession(highProbability, 1).getObservation()).action).toBe('east');
+    expect(new MdpSolver(highProbability).expectedInitialCost()).toBeCloseTo(14.6);
+    expect(createPlanner(expensive, 'mdp').plan(atShortcutJunction(expensive)).action).toBe('south');
+    expect(createPlanner(expensive, 'mdp').plan(atShortcutJunction(expensive)).intention).toBe('Follow a known route to the exit');
+    expect(createPlanner(highProbability, 'mdp').plan(atShortcutJunction(highProbability)).action).toBe('east');
   });
   it('averages free initial observations and joint reveals without resampling', () => {
     const maze: Maze = { id: 'joint', name: 'joint', size: 3, start: 0, exit: 8,
@@ -105,7 +134,7 @@ describe('paired policy evaluation', () => {
   });
   it('implements distinct cautious, optimistic and threshold policies', () => {
     const maze = withProbabilities(PRESETS[0].maze, [0.5]);
-    const observation = createSession(maze, 0).getObservation();
+    const observation = atShortcutJunction(maze, 0);
     expect(createPlanner(maze, 'cautious').chooseAction(observation)).toBe('south');
     expect(createPlanner(maze, 'optimistic').chooseAction(observation)).toBe('east');
     expect(createPlanner(maze, 'threshold', 0.7).chooseAction(observation)).toBe('south');

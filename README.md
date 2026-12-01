@@ -1,6 +1,12 @@
 # Dungeon Search
 
-A local playable maze MVP built with React, TypeScript, Vite, and SVG. Use arrow keys or WASD to reach the exit; the on-screen keys are a static guide. Doors are observed from either adjacent room, and their status stays fixed for an episode. A door-free route always exists.
+A playable maze project built with React, TypeScript, Vite, and SVG. Use arrow keys or WASD to reach the exit; the on-screen keys are a static guide. Doors are observed from either adjacent room, and their status stays fixed for an episode. A door-free route always exists.
+
+## GitHub Pages
+
+Site address: https://dannydee39.github.io/cse353-maze-game/
+
+The `Deploy to GitHub Pages` workflow tests, builds, and publishes the site after pushes to `main`. The repository's Pages source must be set to **GitHub Actions**. It can also be deployed manually from the Actions tab. Vite uses relative asset paths so the app and experiment worker work under the repository subpath.
 
 ## Run locally
 
@@ -21,11 +27,11 @@ npm run build
 ## What is implemented
 
 - Three tabs: Play, Agent demonstrations, and About.
-- A fixed 8 by 8 playable maze with two independently sampled doors.
+- Three shared 8 by 8 layouts available in Play and Agent Demo: Courtyard, Cheap to check, and Expensive to check. The Play board header selects the layout and starts a fresh run with the active seed.
 - Seeded episodes, replay, movement controls, free observations, step count, and completion.
-- Simultaneous demonstrations of Cautious BFS, Optimistic BFS, Probability-threshold BFS, and Belief-state MDP strategies, with fixed technical titles and plain-English descriptions.
+- A two-agent demonstration comparing a selectable BFS strategy (cautious, optimistic, or probability threshold) on the left with the Belief-state MDP on the right. Changing strategy restarts both agents on the same applied setup.
 - Three maze layouts, a distinct setup panel, and a separate simulation toolbar with run/pause/step/restart, configurable probabilities, seed, threshold, and a playback speed slider.
-- A 2×2 agent grid sized to the desktop viewport, with full-height mazes and slim information columns combining strategy details, metrics, and vertical knowledge lists. Setup, playback, and spectator door probabilities/true states share a side column without revealing hidden outcomes to agents.
+- Two equal agent columns sized to the desktop viewport, with fixed-height descriptions, aligned mazes, and compact metrics/knowledge footers. Setup, playback, and spectator door probabilities/true states share a side column without revealing hidden outcomes to agents.
 - Conditional planned paths, stable decision explanations, and expected remaining steps for the MDP planner.
 - Exact weighted evaluation of all positive-probability door configurations, 100/1,000 paired sampled episodes, and CSV export. Experiments run in a Web Worker.
 
@@ -44,7 +50,7 @@ The first three strategies share BFS with different treatments of unknown doors.
 - `src/core/maze.ts`: validated map definition and fixed maze construction.
 - `src/core/random.ts`: deterministic episode random source.
 - `src/agents/pathfinding.ts` and `planner.ts`: shared BFS and all four strategy implementations.
-- `src/agents/presets.ts`: cheap-to-check, expensive-to-check, and courtyard maps.
+- `src/core/presets.ts`: shared cheap-to-check, expensive-to-check, and courtyard maps.
 - `src/agents/runner.ts`: controller execution, legality checks, and planning timing.
 - `src/agents/evaluation.ts`: framework-independent exact and sampled evaluation.
 - `src/agents/evaluation.worker.ts`: browser background evaluation adapter.
@@ -53,13 +59,15 @@ The first three strategies share BFS with different treatments of unknown doors.
 - `src/components/MazeBoard.tsx`: SVG rendering only.
 - `src/styles.css`: responsive layout and centralized visual tokens.
 
-Switching tabs preserves both the human expedition and demonstration state; leaving Agent Demo pauses animation. All four strategies run together; configuration changes take effect with Apply setup. Completed agents stay at the exit while unfinished agents continue. Experiment workers are cancelled when their applied configuration changes, preventing stale results.
+Switching tabs preserves both the human expedition and demonstration state; leaving Agent Demo pauses animation. The selected BFS strategy runs alongside the MDP; configuration changes take effect with Apply setup. Completed agents stay at the exit while the other continues. Batch experiments still evaluate all four strategies. Experiment workers are cancelled when their applied configuration changes, preventing stale results.
 
-Replay resets to the active seed; New expedition picks a new seed and clears all observations. Different seeds can produce the same door configuration because the playable maze has only four configurations.
+Replay resets the selected layout to the active seed; New expedition keeps that layout, picks a new seed, and clears all observations. Changing the Play layout resets movement and discoveries while keeping the active seed. A layout with one door has two hidden configurations; Courtyard has four, so different seeds can produce the same configuration.
 
 ## Reading the experiment
 
-The cheap-to-check and expensive-to-check presets both have a 13-step door-free route and a 7-step open shortcut. A failed optimistic shortcut takes 15 or 25 steps respectively, including backtracking. At 50% open, their shortcut expectations are 11 and 16 steps. The MDP planner checks the cheap shortcut and takes the safe route in the expensive preset.
+The cheap-to-check and expensive-to-check presets both span all eight rows and columns. They share a four-step approach to the decision, a 17-step door-free route, and an 11-step open shortcut. A failed optimistic shortcut takes 19 or 29 steps respectively, including backtracking. At 50% open, their shortcut expectations are 15 and 20 steps. The MDP planner checks the cheap shortcut and takes the safe route in the expensive preset.
+
+These two presets contain only their shared approach, safe route, and shortcut, with unused grid positions rendered as blank space. Courtyard retains its full maze. The same map validation and movement rules apply to all three layouts.
 
 Exact weighted steps are distinct from sample averages. A long trip means more steps than the shortest door-free route in that preset. Planning time includes creating a fresh planner and its decisions within the episode, with per-episode caches; it excludes engine movement, animation, and rendering. It depends on browser/device/JIT behavior, so small timing differences are noisy. CSV export includes initial and total planning times, configuration metadata, the long-trip threshold, and implementation version. Failures produce no mean-step score rather than being silently counted as completed trips. The movement watchdog is a bug check, not the planning horizon.
 

@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { createSession } from '../core/engine';
 import { DEFAULT_MAZE } from '../core/maze';
-import type { Action, GameSession } from '../core/types';
+import type { Action, GameSession, Maze } from '../core/types';
 
 export function useGame() {
   const session = useRef<GameSession | null>(null);
@@ -14,8 +14,8 @@ export function useGame() {
     if (result.accepted) setObservation(result.observation);
   }, []);
 
-  const reset = useCallback((nextSeed: number) => {
-    session.current = createSession(DEFAULT_MAZE, nextSeed);
+  const reset = useCallback((nextSeed: number, maze: Maze = session.current!.getObservation().maze) => {
+    session.current = createSession(maze, nextSeed);
     setSeed(nextSeed);
     setObservation(session.current.getObservation());
   }, []);

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createSession, sampleDoorOutcomes } from '../core/engine';
 import type { Maze } from '../core/types';
-import { PRESETS, withProbabilities } from './presets';
-import { STRATEGIES } from './planner';
+import { PRESETS, withProbabilities } from '../core/presets';
+import type { BfsStrategyId } from './planner';
 import { AgentRun } from './runner';
 import AgentCard from './AgentCard';
 import DoorOverview from './DoorOverview';
@@ -11,16 +11,17 @@ import './agents.css';
 
 interface Configuration { maze: Maze; seed: number; threshold: number }
 const initialConfiguration: Configuration = { maze: PRESETS[0].maze, seed: 1, threshold: 0.7 };
-function comparison(config: Configuration): AgentRun[] {
-  return STRATEGIES.map(strategy => new AgentRun(config.maze, strategy.id, config.threshold,
+function comparison(config: Configuration, baseline: BfsStrategyId): AgentRun[] {
+  return [baseline, 'mdp' as const].map(strategy => new AgentRun(config.maze, strategy, config.threshold,
     createSession(config.maze, config.seed)));
 }
 
 export default function AgentDemo({ active }: { active: boolean }) {
   const [config, setConfig] = useState(initialConfiguration);
+  const [baseline, setBaseline] = useState<BfsStrategyId>('optimistic');
   const outcomes = useMemo(() => sampleDoorOutcomes(config.maze, config.seed), [config]);
   const runs = useRef<AgentRun[] | null>(null);
-  if (!runs.current) runs.current = comparison(initialConfiguration);
+  if (!runs.current) runs.current = comparison(initialConfiguration, baseline);
   const [views, setViews] = useState(() => runs.current!.map(run => run.view()));
   const [running, setRunning] = useState(false);
   const [speed, setSpeed] = useState(3);
@@ -33,8 +34,8 @@ export default function AgentDemo({ active }: { active: boolean }) {
   const pending = PRESETS[layoutIndex].maze.id !== config.maze.id || seedInput !== String(config.seed)
     || threshold !== config.threshold || probabilities.some((p, i) => p !== config.maze.doors[i]?.probability);
   const finished = views.every(v => v.observation.complete || v.error);
-  const restart = (next = config) => {
-    setRunning(false); runs.current = comparison(next); setViews(runs.current.map(run => run.view())); setError('');
+  const restart = (next = config, nextBaseline = baseline) => {
+    setRunning(false); runs.current = comparison(next, nextBaseline); setViews(runs.current.map(run => run.view())); setError('');
   };
   const advance = useCallback(() => {
     try {
@@ -53,7 +54,7 @@ export default function AgentDemo({ active }: { active: boolean }) {
   }, [running, speed, active, pending, advance]);
 
   const status = error || (pending ? 'Setup changed. Apply it to start a new comparison.'
-    : finished ? 'All four agents have finished.'
+    : finished ? 'Both agents have finished.'
       : 'One step advances every unfinished agent. Dashed lines show planned routes.');
   const configKey = JSON.stringify([config.maze.id, config.maze.doors.map(d => d.probability), config.seed, config.threshold]);
   return <section className="agent-demo" aria-label="Agent demonstration">
@@ -61,9 +62,11 @@ export default function AgentDemo({ active }: { active: boolean }) {
       <h1 className="demo-question">When is an uncertain shortcut worth checking?</h1></div>
 
     <div className="demo-workspace">
-      <div className="agent-grid">{views.map((run, index) =>
-        <AgentCard key={STRATEGIES[index].id} strategy={STRATEGIES[index].id} run={run} running={running} showPath={showPath} />
-      )}</div>
+      <div className="agent-grid">
+        <AgentCard strategy={baseline} run={views[0]} running={running} showPath={showPath}
+          onStrategyChange={strategy => { setBaseline(strategy); restart(config, strategy); }} />
+        <AgentCard strategy="mdp" run={views[1]} running={running} showPath={showPath} />
+      </div>
       <aside className="demo-controls" aria-label="Comparison controls">
     <form className="demo-config" aria-labelledby="setup-title" onSubmit={e => {
       e.preventDefault();
@@ -108,7 +111,7 @@ export default function AgentDemo({ active }: { active: boolean }) {
       <DoorOverview maze={config.maze} outcomes={outcomes} />
       </aside>
     </div>
-    <p className="demo-caption">Same layout and hidden door outcomes. Each agent learns independently. Expected remaining steps are computed only by the MDP planner.</p>
+    <p className="demo-caption">Same layout and hidden outcomes. Each agent learns independently. Switching the BFS strategy restarts both agents. Expected remaining steps are computed only by the MDP planner.</p>
     <Experiment maze={config.maze} seed={config.seed} threshold={config.threshold} configKey={configKey} />
   </section>;
 }

@@ -9,6 +9,7 @@ export const STRATEGIES = [
   { id: 'mdp', name: 'Expected-cost MDP' },
 ] as const;
 export type StrategyId = typeof STRATEGIES[number]['id'];
+export type BfsStrategyId = Exclude<StrategyId, 'mdp'>;
 export interface Decision {
   action: ReturnType<typeof pathAction>;
   path: readonly number[];

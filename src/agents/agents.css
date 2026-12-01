@@ -11,26 +11,27 @@
 
 /* A viewport-sized comparison, with controls independently scrollable if needed. */
 .demo-workspace { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 16px; height: max(390px, calc(100svh - 140px)); }
-.agent-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 12px; min-height: 0; }
-.agent-card { display: grid; grid-template-areas: 'maze heading' 'maze information'; grid-template-columns: minmax(0, 1fr) 146px; grid-template-rows: auto minmax(0, 1fr); min-width: 0; min-height: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
-.agent-card-header { grid-area: heading; padding: 10px 10px 6px; border-left: 1px solid var(--line); min-width: 0; }
-.agent-card-header h2 { margin: 0; font-size: 14px; font-weight: 600; line-height: 19px; }
-.agent-card-header p { margin: 3px 0 0; font-size: 12px; color: var(--muted); line-height: 16px; }
+.agent-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); gap: 12px; min-height: 0; }
+.agent-card { display: grid; grid-template-areas: 'heading' 'maze' 'information'; grid-template-columns: minmax(0, 1fr); grid-template-rows: 92px minmax(0, 1fr) 76px; min-width: 0; min-height: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
+.agent-card-header { grid-area: heading; display: grid; grid-template-rows: 34px 32px; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--line); min-width: 0; }
+.agent-card-header h2:not(.sr-only) { display: flex; align-items: center; height: 34px; margin: 0; font-size: 16px; font-weight: 600; line-height: 20px; }
+.agent-demo .agent-card-header select { height: 34px; min-height: 34px; font-weight: 600; }
+.agent-card-header p { height: 32px; min-height: 32px; margin: 0; overflow: auto; font-size: 12px; color: var(--muted); line-height: 16px; }
 .agent-visual { grid-area: maze; position: relative; display: grid; place-items: center; min-width: 0; min-height: 0; padding: 2px 6px; overflow: hidden; }
 .agent-maze { position: absolute; inset: 2px 6px; min-width: 0; min-height: 0; }
 .agent-maze .maze { display: block; width: 100%; height: 100%; }
 .planned-path { fill: none; stroke: var(--accent); opacity: .36; stroke-width: 3; stroke-dasharray: 4 4; stroke-linejoin: round; stroke-linecap: round; }
 
-/* Metrics and knowledge share a slim column, leaving the maze its full height. */
-.agent-footer { grid-area: information; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-end; gap: 10px; min-width: 0; padding: 6px 10px 10px; border-left: 1px solid var(--line); background: #f6f4ed; }
-.agent-metrics { display: grid; grid-template-columns: minmax(0, 1fr); align-items: baseline; gap: 3px; min-width: 0; }
-.agent-metrics > span { display: flex; align-items: baseline; justify-content: space-between; font-size: 12px; color: var(--muted); white-space: nowrap; }
+/* Fixed headers and a shared metrics/knowledge footer keep both mazes aligned. */
+.agent-footer { grid-area: information; display: grid; grid-template-columns: minmax(0, 1fr) 116px; align-items: center; gap: 10px; min-width: 0; padding: 8px 12px; border-top: 1px solid var(--line); background: #f6f4ed; }
+.agent-metrics { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 4px 10px; min-width: 0; }
+.agent-metrics > span { font-size: 12px; color: var(--muted); white-space: nowrap; }
 .agent-metrics strong { display: inline-block; margin-left: 3px; min-width: 2ch; color: var(--ink); font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .agent-metrics > span:nth-child(2) strong { min-width: 5ch; }
 .agent-metrics .agent-status { min-width: 7ch; }
 .agent-metrics .agent-complete { color: #53634d; }
-.agent-metrics .agent-intention { display: none; overflow: hidden; text-overflow: ellipsis; }
-.agent-knowledge { min-width: 0; padding: 6px 0 0; border-top: 1px solid var(--line); }
+.agent-metrics .agent-intention { overflow: hidden; text-overflow: ellipsis; }
+.agent-knowledge { min-width: 0; padding-left: 10px; border-left: 1px solid var(--line); }
 .agent-knowledge h3 { font-size: 12px; font-weight: 500; color: var(--muted); line-height: 14px; margin: 0 0 2px; }
 .knowledge-list { display: grid; gap: 2px; }
 .knowledge-row { display: flex; align-items: center; gap: 4px; height: 18px; }
@@ -111,7 +112,6 @@
 @media (max-width: 1100px) and (min-width: 901px) {
   .demo-workspace { grid-template-columns: minmax(0, 1fr) 260px; gap: 12px; }
   .agent-grid { gap: 10px; }
-  .agent-card { grid-template-columns: minmax(0, 1fr) 134px; }
   .agent-card-header { padding-inline: 8px; }
   .agent-footer { padding-inline: 8px; }
   .agent-metrics { column-gap: 5px; }
@@ -123,16 +123,10 @@
   .demo-door-panel { grid-column: 1 / -1; }
   .shared-door-list { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px 24px; }
   .agent-grid { grid-template-rows: auto; }
-  .agent-card { grid-template-areas: 'heading' 'maze' 'information'; grid-template-columns: minmax(0, 1fr); grid-template-rows: 64px auto auto; }
-  .agent-card-header { padding: 8px 12px; border-left: 0; border-bottom: 1px solid var(--line); }
-  .agent-card-header p { white-space: normal; line-height: 16px; }
+  .agent-card { grid-template-rows: 92px auto auto; }
   .agent-visual { padding: 4px; }
   .agent-maze { position: static; height: auto; width: 100%; max-width: 340px; aspect-ratio: 1; }
-  .agent-footer { display: grid; grid-template-columns: minmax(0, 1fr) 116px; align-items: center; gap: 10px; height: auto; min-height: 64px; border-left: 0; border-top: 1px solid var(--line); padding: 5px 10px; }
-  .agent-metrics { grid-template-columns: auto minmax(0, 1fr); gap: 4px 10px; }
-  .agent-metrics > span { display: block; }
-  .agent-metrics .agent-intention { display: block; }
-  .agent-knowledge { border-top: 0; border-left: 1px solid var(--line); padding: 0 0 0 10px; }
+  .agent-footer { min-height: 76px; }
   .experiment-heading { align-items: start; flex-direction: column; }
 }
 @media (max-width: 600px) {
@@ -140,7 +134,6 @@
   .demo-question { font-size: 18px; line-height: 1.4; }
   .demo-controls { grid-template-columns: minmax(0, 1fr); }
   .agent-grid { grid-template-columns: minmax(0, 1fr); }
-  .agent-card { grid-template-rows: 68px auto auto; }
   .agent-footer { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 10px 12px; }
   .agent-metrics { grid-template-columns: auto minmax(0, 1fr); }
   .agent-knowledge { border-left: 0; border-top: 1px solid var(--line); padding: 8px 0 0; }
