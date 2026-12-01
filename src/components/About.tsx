@@ -36,6 +36,28 @@ export default function About() {
         <p className="about-equation">Check cost = travel to door + p × remaining if open + (1 − p) × remaining if closed.</p>
       </article>
 
+      <article className="about-implementation" aria-labelledby="about-implementation">
+        <h2 id="about-implementation">Implementation tweaks &amp; tradeoffs</h2>
+        <div className="about-tweaks">
+          <div>
+            <h3>A probability cutoff</h3>
+            <p>At a 70% cutoff, rejecting a 50% door helps on <strong>Expensive to check</strong>: 17 expected steps versus optimistic BFS’s 20. The same cutoff hurts on <strong>Cheap to check</strong>: 17 versus 15. Probability alone misses the cost of a failed check.</p>
+          </div>
+          <div>
+            <h3>Doors worth investigating</h3>
+            <p>Earlier layouts revealed doors along the safe route or offered little shortcut benefit. Moving useful doors off that route made information gathering a real choice. These curated layouts expose the tradeoff; broader claims would need a larger maze benchmark.</p>
+          </div>
+          <div>
+            <h3>Search between discoveries</h3>
+            <p>BFS finds paths to the next reveal or exit. Recursing only at discoveries avoids corridor cycles; caching room-and-knowledge states reuses solved decisions. The cost is extra memory, and more doors still grow the state space exponentially.</p>
+          </div>
+          <div>
+            <h3>Experiments in a Web Worker</h3>
+            <p>Batch evaluation runs off the interface thread, keeping controls responsive. This adds message passing and cancellation logic: changing the setup must stop old work so results from different configurations never get mixed.</p>
+          </div>
+        </div>
+      </article>
+
       <article aria-labelledby="about-results">
         <h2 id="about-results">One result</h2>
         <p>The courtyard · A 65% · B 40% · threshold 70%</p>

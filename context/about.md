@@ -38,6 +38,13 @@ The MDP uses exact dynamic programming with memoization, and BFS between discove
 
 `Check cost = travel to door + p × remaining if open + (1 − p) × remaining if closed`
 
+## Implementation tweaks and tradeoffs
+
+- **A probability cutoff.** At a 70% cutoff, rejecting a 50% door helps on Expensive to check: 17 expected steps versus optimistic BFS's 20. The same cutoff hurts on Cheap to check: 17 versus 15. Probability alone misses the cost of a failed check.
+- **Doors worth investigating.** Earlier layouts revealed doors along the safe route or offered little shortcut benefit. Moving useful doors off that route made information gathering a real choice. These curated layouts expose the tradeoff; broader claims would need a larger maze benchmark.
+- **Search between discoveries.** BFS finds paths to the next reveal or exit. Recursing only at discoveries avoids corridor cycles; caching room-and-knowledge states reuses solved decisions. The cost is extra memory, and more doors still grow the state space exponentially.
+- **Experiments in a Web Worker.** Batch evaluation runs off the interface thread, keeping controls responsive. This adds message passing and cancellation logic: changing the setup must stop old work so results from different configurations never get mixed.
+
 ## One result
 
 The courtyard, A 65%, B 40%, threshold 70%:
