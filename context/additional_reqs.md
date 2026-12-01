@@ -18,3 +18,4 @@ Also in case I didn't mention this before, no one should be paying money for any
 
 The about / readme page can be AI generated, as long as it isn't too long and doesn't read like AI. (e.g. please proofread.) Since you all have to present and undergo Q/A to get to this stage, I already feel confident you know the material. At this point I just want something easy to read / also informative. "
 
+- Professor says: "For the report, think what would you do if you just completed a project for a company, and your team leader said "great job! Now just write down a short report so we can reproduce and understand what you did, highlighting especially what you think we should take away from it." 
