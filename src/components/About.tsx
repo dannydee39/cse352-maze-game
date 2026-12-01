@@ -1,7 +1,14 @@
 export default function About() {
   return <section className="about" aria-labelledby="about-title">
     <p className="eyebrow">03 / ABOUT THE PROJECT</p>
-    <h1 id="about-title">About Dungeon Search</h1>
+    <h1 id="about-title">About this project</h1>
+    <div className="about-context">
+      <p>This project began as a dungeon crawler where an agent would collect keys, unlock corridors, and find an exit. Keys would make backtracking meaningful because returning to a room with a key could open up a new route. I also wanted to visualize different search algorithms tackling the same dungeon.</p>
+      <p>As I refined the idea, I became more interested in how an agent should handle uncertainty. I considered risky shortcuts, slippery crossings, and unreliable lifts. Those designs led to a more specific question. When should an agent spend time investigating a possible shortcut, knowing it might have to turn back?</p>
+      <p>The game became an 8×8 grid maze inspired by the Canadian Traveller Problem. The agent knows the layout and the probability that each special door is open. Each door’s status is sampled once per run and stays fixed, but the agent discovers it only upon reaching an adjacent cell. A route that avoids every door guarantees that the exit is reachable. Each move costs one step, and the objective is to minimize expected steps to the exit.</p>
+      <p>I initially considered an exact decision tree that would branch over possible door discoveries. The final solver uses a <strong>belief-state Markov decision process</strong>, or belief-state MDP. Its state records the agent’s position and its knowledge of the doors. An unknown door has a probability of being open. Once observed, its status becomes known. The solver uses that information to evaluate future choices and adapt its route after each discovery.</p>
+      <p>The result preserves the original interest in search and backtracking while giving them a clear purpose. Walking toward a door can reveal information that changes the best route. The visualization lets viewers watch those discoveries happen and see how the agent’s decisions respond.</p>
+    </div>
     <p className="intro">The map is known; door outcomes are hidden. Which strategy reaches the exit in the fewest expected steps?</p>
 
     <aside className="about-takeaway" aria-label="Main takeaway">
