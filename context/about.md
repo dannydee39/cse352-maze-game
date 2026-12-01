@@ -1,14 +1,18 @@
 # About Dungeon Search
 
+## Question and takeaway
+
+The map is known; door outcomes are hidden. Which strategy reaches the exit in the fewest expected steps?
+
+A door's opening probability is only part of the decision. The cost of checking it and backtracking matters too.
+
 ## Maze representation
 
-The maze is a graph: numbered rooms are connected by corridors or doors. Missing connections are walls. The map and each door’s opening probability are known, but its actual status stays hidden until the player reaches an adjacent room.
+Each 8×8 maze is a graph: numbered rooms are connected by corridors or doors. Missing connections are walls. Each move costs one step, and a door-free route always exists. Doors are sampled independently and stay fixed for an episode.
 
 ## What an agent knows
 
-The agent knows the full maze layout, the exit, its current room, and each door’s opening probability. It remembers discovered door statuses, but cannot see an unknown door’s actual outcome. Moving next to a door reveals its status for free; that status stays fixed for the episode. The episode seed is kept separate from the agent’s observations.
-
-The demo’s spectator card shows the true door outcomes for comparison. This information is not available to the agents.
+The agent knows the full maze layout, the exit, its current room, and each door's opening probability. Moving next to a door reveals its status for free. Observed statuses are remembered; unknown doors retain their stated probabilities. The episode seed and spectator outcomes are kept separate from agent observations.
 
 ## State representation
 
@@ -21,20 +25,38 @@ type DecisionState = {
 };
 ```
 
-For example, `{ position: 10, knowledge: { A: 'closed', B: 'unknown' } }` means the agent is in room 10, knows Door A is closed, and has not discovered Door B. Returning to the same room with new door knowledge can change the best next move. Unknown doors retain their known opening probabilities; observed statuses are remembered for the episode.
+For example, `{ position: 10, knowledge: { A: 'closed', B: 'unknown' } }` means the agent is in room 10, knows Door A is closed, and has not discovered Door B. Returning to the same room with new knowledge can change the best next move.
 
-The engine provides this broader observation to the playable interface and agents:
+## Strategies and solver
 
-```ts
-interface Observation {
-  readonly maze: Maze; // Known layout and door probabilities
-  readonly position: number;
-  readonly steps: number;
-  readonly complete: boolean;
-  readonly knowledge: Readonly<Record<string, 'unknown' | 'open' | 'closed'>>;
-  readonly legalActions: readonly ('north' | 'east' | 'south' | 'west')[];
-  readonly visited: readonly number[];
-}
-```
+- Cautious BFS avoids unknown doors.
+- Optimistic BFS assumes unknown doors are open.
+- Probability-threshold BFS tries doors whose odds meet a cutoff.
+- The belief-state MDP minimizes expected total steps.
 
-The map stays fixed during an episode. Steps track movement cost, and visited rooms support the display. Hidden door outcomes remain private inside the engine. Human controls and agents use the same observations and movement rules.
+The MDP uses exact dynamic programming with memoization, and BFS between discoveries. It compares travel cost plus the probability-weighted cost of continuing after each possible discovery:
+
+`Check cost = travel to door + p × remaining if open + (1 − p) × remaining if closed`
+
+## One result
+
+The courtyard, A 65%, B 40%, threshold 70%:
+
+| Strategy | Exact expected steps |
+| --- | ---: |
+| Cautious BFS | 26.00 |
+| Optimistic BFS | 30.90 |
+| Threshold BFS | 26.00 |
+| Belief-state MDP | 23.50 |
+
+Accounting for discovery and backtracking saves steps in expectation. The MDP can match simpler strategies and need not win each episode.
+
+## Reproduce it
+
+1. In Agent Demo, select The courtyard. Set A to 65%, B to 40%, threshold to 70%, and seed to 1. Apply setup.
+2. Choose 1,000 episodes and Run experiment. Exact weighted results reproduce the table; seeded sample averages approximate it.
+3. Download the CSV to keep the configuration and results. Reusing the seed repeats the sampled episodes for every strategy.
+
+Source and local setup: https://github.com/dannydee39/cse353-maze-game. With Node.js 22, run `npm ci` and `npm run dev`. Verify with `npm test` and `npm run build`. React, TypeScript, and Vite; the engine and planners run entirely in the browser.
+
+These results assume known probabilities, independent fixed doors, and exact observations. Planning times vary by device.
