@@ -1,63 +1,64 @@
 # About this project
 
-This project began as a dungeon crawler where an agent would collect keys, unlock corridors, and find an exit. Keys would make backtracking meaningful because returning to a room with a key could open up a new route. I also wanted to visualize different search algorithms tackling the same dungeon.
+This project went through several game ideas before landing on a modified Canadian Traveller Problem. As I refined the idea, I became most interested in how an agent should handle uncertainty in an otherwise simple environment.
 
-As I refined the idea, I became more interested in how an agent should handle uncertainty. I considered risky shortcuts, slippery crossings, and unreliable lifts. Those designs led to a more specific question. When should an agent spend time investigating a possible shortcut, knowing it might have to turn back?
+Finding a shortest path through a fully known maze is straightforward with BFS. But how should an agent respond when some paths are uncertain? The game became an 8×8 grid maze inspired by the Canadian Traveller Problem, with doors serving as uncertain edges.
 
-The game became an 8×8 grid maze inspired by the Canadian Traveller Problem. The agent knows the layout and the probability that each special door is open. Each door’s status is sampled once per run and stays fixed, but the agent discovers it only upon reaching an adjacent cell. A route that avoids every door guarantees that the exit is reachable. Each move costs one step, and the objective is to minimize expected steps to the exit.
+## Tech stack
 
-I initially considered an exact decision tree that would branch over possible door discoveries. The final solver uses a **belief-state Markov decision process**, or belief-state MDP. Its state records the agent’s position and its knowledge of the doors. An unknown door has a probability of being open. Once observed, its status becomes known. The solver uses that information to evaluate future choices and adapt its route after each discovery.
+Built with React, TypeScript, Vite, and SVG. I chose TypeScript so the game engine, agent simulations, and interface could share the same data types and movement rules. Everything runs locally in the visitor's browser, including the model simulations; no simulation server is needed.
 
-The result preserves the original interest in search and backtracking while giving them a clear purpose. Walking toward a door can reveal information that changes the best route. The visualization lets viewers watch those discoveries happen and see how the agent’s decisions respond.
+## Solving
 
-## Question and takeaway
+The agent knows the maze layout and the probability that each door is open. Its objective is to minimize expected steps to the exit.
 
-The map is known; door outcomes are hidden. Which strategy reaches the exit in the fewest expected steps?
+- Each door's status is sampled once per run and stays fixed.
+- Reaching either adjacent cell reveals whether the door is open or closed.
+- Observing a door is free, but getting to it can be costly.
 
-A door's opening probability is only part of the decision. The cost of checking it and backtracking matters too.
+This is the key question: **when is an uncertain shortcut worth investigating?**
 
-## Maze representation
+## State
 
-Each 8×8 maze is a graph: numbered rooms are connected by corridors or doors. Missing connections are walls. Each move costs one step, and a door-free route always exists. Doors are sampled independently and stay fixed for an episode.
+The maze is stored as an 8×8 graph. The agent's decision state combines its current location with remembered door knowledge: unknown, open, or closed. Returning to the same room with new knowledge can change its next decision.
 
-## What an agent knows
+## Baseline models
 
-The agent knows the full maze layout, the exit, its current room, and each door's opening probability. Moving next to a door reveals its status for free. Observed statuses are remembered; unknown doors retain their stated probabilities. The episode seed and spectator outcomes are kept separate from agent observations.
+Three deterministic BFS strategies provide a comparison:
 
-## State representation
+- **Cautious BFS** avoids unknown doors.
+- **Optimistic BFS** finds a shortest route assuming unknown doors are open, pursuing shortcuts when they shorten that route.
+- **Threshold BFS** allows unknown doors on a route only when their opening odds meet a cutoff.
 
-An agent needs both its location and what it has learned to choose its next move. For the MDP solver, the decision state is:
+All three update their routes as doors are revealed.
 
-```ts
-type DecisionState = {
-  position: number;
-  knowledge: Record<string, 'unknown' | 'open' | 'closed'>;
-};
-```
+## Belief-state MDP
 
-For example, `{ position: 10, knowledge: { A: 'closed', B: 'unknown' } }` means the agent is in room 10, knows Door A is closed, and has not discovered Door B. Returning to the same room with new knowledge can change the best next move.
+The intelligent solver uses a **belief-state Markov decision process**, or belief-state MDP. Its state records location and door knowledge. Unknown doors retain their opening probabilities; revealed doors become certain.
 
-## Strategies and solver
+Exact dynamic programming uses BFS to reach discoveries, weights their possible outcomes, and caches repeated decisions. For example, the expected cost of investigating Door A is:
 
-- Cautious BFS avoids unknown doors.
-- Optimistic BFS assumes unknown doors are open.
-- Probability-threshold BFS tries doors whose odds meet a cutoff.
-- The belief-state MDP minimizes expected total steps.
+$$
+Q(s,\text{investigate A}) = L + p_A V(s_{\text{open}}) + (1-p_A)V(s_{\text{closed}})
+$$
 
-The MDP uses exact dynamic programming with memoization, and BFS between discoveries. It compares travel cost plus the probability-weighted cost of continuing after each possible discovery:
+- **L:** steps needed to reach the discovery.
+- **p_A:** probability that Door A is open.
+- **V:** the minimum expected remaining steps after observing the outcome, including any backtracking.
 
-`Check cost = travel to door + p × remaining if open + (1 − p) × remaining if closed`
+At a chance node, the solver combines the open and closed branches into one probability-weighted expected cost. At a decision node, it chooses the option with the lowest cost. This lets it compare an uncertain shortcut with other routes before committing to it.
 
-## Implementation tweaks and tradeoffs
+## Solver
 
-- **A probability cutoff.** At a 70% cutoff, rejecting a 50% door helps on Expensive to check: 17 expected steps versus optimistic BFS's 20. The same cutoff hurts on Cheap to check: 17 versus 15. Probability alone misses the cost of a failed check.
-- **Doors worth investigating.** Earlier layouts revealed doors along the safe route or offered little shortcut benefit. Moving useful doors off that route made information gathering a real choice. These curated layouts expose the tradeoff; broader claims would need a larger maze benchmark.
-- **Search between discoveries.** BFS finds paths to the next reveal or exit. Recursing only at discoveries avoids corridor cycles; caching room-and-knowledge states reuses solved decisions. The cost is extra memory, and more doors still grow the state space exponentially.
-- **Experiments in a Web Worker.** Batch evaluation runs off the interface thread, keeping controls responsive. This adds message passing and cancellation logic: changing the setup must stop old work so results from different configurations never get mixed.
+1. Read the agent's current position and door knowledge.
+2. Use BFS through known routes to find the next possible discoveries or the exit.
+3. Evaluate each option: travel cost plus the weighted cost of its possible outcomes. Reuse cached answers for repeated states.
+4. Choose the lowest expected cost and execute one move.
+5. Update knowledge when a door is revealed, then repeat until the exit is reached.
 
 ## One result
 
-The courtyard, A 65%, B 40%, threshold 70%:
+The courtyard · Door A 65% · Door B 40% · threshold 70%
 
 | Strategy | Exact expected steps |
 | --- | ---: |
@@ -66,14 +67,18 @@ The courtyard, A 65%, B 40%, threshold 70%:
 | Threshold BFS | 26.00 |
 | Belief-state MDP | 23.50 |
 
-Accounting for discovery and backtracking saves steps in expectation. The MDP can match simpler strategies and need not win each episode.
+Accounting for discovery and backtracking saves steps in expectation. The MDP can match simpler strategies and does not need to win every individual episode.
 
 ## Reproduce it
 
-1. In Agent Demo, select The courtyard. Set A to 65%, B to 40%, threshold to 70%, and seed to 1. Apply setup.
-2. Choose 1,000 episodes and Run experiment. Exact weighted results reproduce the table; seeded sample averages approximate it.
-3. Download the CSV to keep the configuration and results. Reusing the seed repeats the sampled episodes for every strategy.
+1. In **Agent Demo**, select **The courtyard**. Set A to 65%, B to 40%, threshold to 70%, and seed to 1. Choose **Apply setup**.
+2. Choose **1,000 episodes** and **Run experiment**.
+3. Select **Exact weighted results** to reproduce the table. **Seeded sample averages** approximate those expectations using repeatable episodes.
 
-Source and local setup: https://github.com/dannydee39/cse352-maze-game. With Node.js 22, run `npm ci` and `npm run dev`. Verify with `npm test` and `npm run build`. React, TypeScript, and Vite; the engine and planners run entirely in the browser.
+## Conclusion
 
-These results assume known probabilities, independent fixed doors, and exact observations. Planning times vary by device.
+This compact belief state is enough to represent the uncertainty in the game. Under its rules—known probabilities, independent doors that stay fixed, and exact observations—the MDP finds an exact policy for minimizing expected steps through dynamic programming.
+
+A shorter route on the map is not always the cheaper policy. Pursuing an uncertain door requires considering both its opening probability and the risk and reward of investigating it. The MDP accounts for those consequences instead of relying only on deterministic assumptions or a probability cutoff.
+
+I hope this is an interesting, though simple, exploration into why making good decisions under uncertainty requires understanding both the odds and the cost of finding out. Thanks for reading!

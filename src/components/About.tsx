@@ -1,73 +1,88 @@
+// Static MathML typesets the equation without adding a client-side math library.
+const investigateEquation = String.raw`<math xmlns="http://www.w3.org/1998/Math/MathML" display="block" aria-label="Q of state s and investigate A equals L plus p A times V of s open plus one minus p A times V of s closed">
+  <semantics>
+    <mrow>
+      <mi>Q</mi><mo>(</mo><mi>s</mi><mo>,</mo><mtext>investigate A</mtext><mo>)</mo>
+      <mo>=</mo><mi>L</mi><mo>+</mo>
+      <msub><mi>p</mi><mi>A</mi></msub><mi>V</mi><mo>(</mo><msub><mi>s</mi><mtext>open</mtext></msub><mo>)</mo>
+      <mo>+</mo><mo>(</mo><mn>1</mn><mo>−</mo><msub><mi>p</mi><mi>A</mi></msub><mo>)</mo>
+      <mi>V</mi><mo>(</mo><msub><mi>s</mi><mtext>closed</mtext></msub><mo>)</mo>
+    </mrow>
+    <annotation encoding="application/x-tex">Q(s,\text{investigate A}) = L + p_A V(s_{\text{open}}) + (1-p_A)V(s_{\text{closed}})</annotation>
+  </semantics>
+</math>`;
+
 export default function About() {
   return <section className="about" aria-labelledby="about-title">
-    <p className="eyebrow">03 / ABOUT THE PROJECT</p>
-    <h1 id="about-title">About this project</h1>
-    <div className="about-context">
-      <p>This project began as a dungeon crawler where an agent would collect keys, unlock corridors, and find an exit. Keys would make backtracking meaningful because returning to a room with a key could open up a new route. I also wanted to visualize different search algorithms tackling the same dungeon.</p>
-      <p>As I refined the idea, I became more interested in how an agent should handle uncertainty. I considered risky shortcuts, slippery crossings, and unreliable lifts. Those designs led to a more specific question. When should an agent spend time investigating a possible shortcut, knowing it might have to turn back?</p>
-      <p>The game became an 8×8 grid maze inspired by the Canadian Traveller Problem. The agent knows the layout and the probability that each special door is open. Each door’s status is sampled once per run and stays fixed, but the agent discovers it only upon reaching an adjacent cell. A route that avoids every door guarantees that the exit is reachable. Each move costs one step, and the objective is to minimize expected steps to the exit.</p>
-      <p>I initially considered an exact decision tree that would branch over possible door discoveries. The final solver uses a <strong>belief-state Markov decision process</strong>, or belief-state MDP. Its state records the agent’s position and its knowledge of the doors. An unknown door has a probability of being open. Once observed, its status becomes known. The solver uses that information to evaluate future choices and adapt its route after each discovery.</p>
-      <p>The result preserves the original interest in search and backtracking while giving them a clear purpose. Walking toward a door can reveal information that changes the best route. The visualization lets viewers watch those discoveries happen and see how the agent’s decisions respond.</p>
-    </div>
-    <p className="intro">The map is known; door outcomes are hidden. Which strategy reaches the exit in the fewest expected steps?</p>
-
-    <aside className="about-takeaway" aria-label="Main takeaway">
-      <span className="label">THE TAKEAWAY</span>
-      <p>A door’s opening probability is only part of the decision. The cost of checking it and backtracking matters too.</p>
-    </aside>
+    <header className="about-opening">
+      <p className="eyebrow">03 / ABOUT THE PROJECT</p>
+      <h1 id="about-title">About this project</h1>
+      <p>This project went through several game ideas before landing on a modified Canadian Traveller Problem. As I refined the idea, I became most interested in how an agent should handle uncertainty in an otherwise simple environment.</p>
+      <p>Finding a shortest path through a fully known maze is straightforward with BFS. But how should an agent respond when some paths are uncertain? The game became an 8×8 grid maze inspired by the Canadian Traveller Problem, with doors serving as uncertain edges.</p>
+    </header>
 
     <div className="about-grid">
-      <article aria-labelledby="about-model">
-        <h2 id="about-model">The model &amp; state</h2>
+      <section aria-labelledby="about-stack">
+        <h2 id="about-stack">Tech stack</h2>
+        <p>Built with React, TypeScript, Vite, and SVG. I chose TypeScript so the game engine, agent simulations, and interface could share the same data types and movement rules.</p>
+        <p>Everything runs locally in the visitor’s browser, including the model simulations; no simulation server is needed.</p>
+      </section>
+
+      <section aria-labelledby="about-solving">
+        <h2 id="about-solving">Solving</h2>
+        <p>The agent knows the maze layout and the probability that each door is open. Its objective is to minimize <strong>expected steps to the exit</strong>.</p>
         <ul>
-          <li>An 8 × 8 graph: rooms are nodes; corridors and doors are edges.</li>
-          <li>Each move costs one step. A door-free route always exists.</li>
-          <li>Doors are sampled independently and stay fixed for an episode. Reaching either side reveals their status for free.</li>
+          <li>Each door’s status is sampled once per run and stays fixed.</li>
+          <li>Reaching either adjacent cell reveals whether it is open or closed.</li>
+          <li>Observing a door is free, but getting to it can be costly.</li>
         </ul>
-        <p>The agent knows the map and probabilities. Its decision state combines location with remembered door knowledge:</p>
-        <pre className="about-code" aria-label="Example decision state"><code>{`{ position: 10, knowledge: {
-  A: 'closed', B: 'unknown'
-} }`}</code></pre>
-      </article>
+        <p className="about-question">When is an uncertain shortcut worth investigating?</p>
+      </section>
 
-      <article aria-labelledby="about-strategies">
-        <h2 id="about-strategies">Four ways to choose</h2>
+      <section aria-labelledby="about-state">
+        <h2 id="about-state">State</h2>
+        <p>The maze is stored as an 8×8 graph. The agent’s decision state combines its current location with remembered door knowledge: <strong>unknown, open, or closed</strong>.</p>
+        <p>Returning to the same room with new knowledge can change its next decision.</p>
+      </section>
+
+      <section aria-labelledby="about-baselines">
+        <h2 id="about-baselines">Baseline models</h2>
+        <p>Three deterministic BFS strategies provide a comparison:</p>
         <ul>
-          <li><strong>Cautious BFS:</strong> avoid unknown doors.</li>
-          <li><strong>Optimistic BFS:</strong> assume unknown doors are open.</li>
-          <li><strong>Threshold BFS:</strong> try doors whose odds meet a cutoff.</li>
-          <li><strong>Belief-state MDP:</strong> minimize expected total steps.</li>
+          <li><strong>Cautious BFS</strong> avoids unknown doors.</li>
+          <li><strong>Optimistic BFS</strong> finds a shortest route assuming unknown doors are open, pursuing shortcuts when they shorten that route.</li>
+          <li><strong>Threshold BFS</strong> allows unknown doors on a route only when their opening odds meet a cutoff.</li>
         </ul>
-        <p>The MDP uses location and door knowledge as its state. Unknown doors retain their opening probabilities; revealed doors become certain.</p>
-        <p>Exact dynamic programming uses BFS to reach discoveries, weights their possible outcomes, and caches repeated decisions.</p>
-        <p className="about-equation">Check cost = travel to door + p × remaining if open + (1 − p) × remaining if closed.</p>
-      </article>
+        <p>All three update their routes as doors are revealed.</p>
+      </section>
 
-      <article className="about-implementation" aria-labelledby="about-implementation">
-        <h2 id="about-implementation">Implementation tweaks &amp; tradeoffs</h2>
-        <div className="about-tweaks">
-          <div>
-            <h3>A probability cutoff</h3>
-            <p>At a 70% cutoff, rejecting a 50% door helps on <strong>Expensive to check</strong>: 17 expected steps versus optimistic BFS’s 20. The same cutoff hurts on <strong>Cheap to check</strong>: 17 versus 15. Probability alone misses the cost of a failed check.</p>
-          </div>
-          <div>
-            <h3>Doors worth investigating</h3>
-            <p>Earlier layouts revealed doors along the safe route or offered little shortcut benefit. Moving useful doors off that route made information gathering a real choice. These curated layouts expose the tradeoff; broader claims would need a larger maze benchmark.</p>
-          </div>
-          <div>
-            <h3>Search between discoveries</h3>
-            <p>BFS finds paths to the next reveal or exit. Recursing only at discoveries avoids corridor cycles; caching room-and-knowledge states reuses solved decisions. The cost is extra memory, and more doors still grow the state space exponentially.</p>
-          </div>
-          <div>
-            <h3>Experiments in a Web Worker</h3>
-            <p>Batch evaluation runs off the interface thread, keeping controls responsive. This adds message passing and cancellation logic: changing the setup must stop old work so results from different configurations never get mixed.</p>
-          </div>
-        </div>
-      </article>
+      <section className="about-wide" aria-labelledby="about-mdp">
+        <h2 id="about-mdp">Belief-state MDP</h2>
+        <p>The intelligent solver uses a <strong>belief-state Markov decision process</strong>, or belief-state MDP. Its state records location and door knowledge. Unknown doors retain their opening probabilities; revealed doors become certain.</p>
+        <p>Exact dynamic programming uses BFS to reach discoveries, weights their possible outcomes, and caches repeated decisions. For example, the expected cost of investigating Door A is:</p>
+        <div className="about-equation" dangerouslySetInnerHTML={{ __html: investigateEquation }} />
+        <dl className="about-equation-key">
+          <div><dt>L</dt><dd>Steps needed to reach the discovery.</dd></div>
+          <div><dt>p<sub>A</sub></dt><dd>Probability that Door A is open.</dd></div>
+          <div><dt>V</dt><dd>Minimum expected remaining steps after observing the outcome, including any backtracking.</dd></div>
+        </dl>
+        <p>At a chance node, the solver combines the open and closed branches into one probability-weighted expected cost. At a decision node, it chooses the option with the lowest cost. This lets it compare an uncertain shortcut with other routes before committing to it.</p>
+      </section>
 
-      <article aria-labelledby="about-results">
+      <section className="about-wide" aria-labelledby="about-solver">
+        <h2 id="about-solver">Solver</h2>
+        <ol className="about-solver-steps">
+          <li><strong>Read</strong> the agent’s current position and door knowledge.</li>
+          <li><strong>Search</strong> with BFS through known routes to find the next possible discoveries or the exit.</li>
+          <li><strong>Evaluate</strong> each option: travel cost plus the weighted cost of its possible outcomes. Reuse cached answers for repeated states.</li>
+          <li><strong>Choose</strong> the lowest expected cost and execute one move.</li>
+          <li><strong>Update</strong> knowledge when a door is revealed, then repeat until the exit is reached.</li>
+        </ol>
+      </section>
+
+      <section aria-labelledby="about-results">
         <h2 id="about-results">One result</h2>
-        <p>The courtyard · A 65% · B 40% · threshold 70%</p>
+        <p className="about-result-config">The courtyard · Door A 65% · Door B 40% · threshold 70%</p>
         <table className="about-results">
           <caption className="sr-only">Exact probability-weighted steps on The courtyard</caption>
           <thead><tr><th scope="col">Strategy</th><th scope="col">Expected steps</th></tr></thead>
@@ -78,28 +93,24 @@ export default function About() {
             <tr className="about-best-result"><th scope="row">Belief-state MDP</th><td>23.50</td></tr>
           </tbody>
         </table>
-        <p>Accounting for discovery and backtracking saves steps in expectation. The MDP can match simpler strategies, and need not win each episode.</p>
-      </article>
+        <p>Accounting for discovery and backtracking saves steps in expectation. The MDP can match simpler strategies and does not need to win every individual episode.</p>
+      </section>
 
-      <article aria-labelledby="about-reproduce">
+      <section aria-labelledby="about-reproduce">
         <h2 id="about-reproduce">Reproduce it</h2>
         <ol>
-          <li>In <strong>Agent Demo</strong>, select <strong>The courtyard</strong>. Set A to 65%, B to 40%, threshold to 70%, and seed to 1. Apply setup.</li>
-          <li>Choose 1,000 episodes and <strong>Run experiment</strong>. Exact weighted results reproduce the table; seeded sample averages approximate it.</li>
-          <li>Download the CSV to keep the configuration and results. Reusing the seed repeats the sampled episodes for every strategy.</li>
+          <li>In <strong>Agent Demo</strong>, select <strong>The courtyard</strong>. Set A to 65%, B to 40%, threshold to 70%, and seed to 1. Choose <strong>Apply setup</strong>.</li>
+          <li>Choose <strong>1,000 episodes</strong> and <strong>Run experiment</strong>.</li>
+          <li>Select <strong>Exact weighted results</strong> to reproduce the table. <strong>Seeded sample averages</strong> approximate those expectations using repeatable episodes.</li>
         </ol>
-        <details className="about-local">
-          <summary>Source &amp; local setup</summary>
-          <p><a href="https://github.com/dannydee39/cse352-maze-game">Clone the GitHub repository</a>, use Node.js 22, then run:</p>
-          <pre className="about-code"><code>{`npm ci
-npm run dev
-# Verify the engine and planner:
-npm test
-npm run build`}</code></pre>
-          <p>React + TypeScript + Vite; the engine and planners run entirely in the browser.</p>
-        </details>
-      </article>
+      </section>
+
+      <section className="about-wide about-conclusion" aria-labelledby="about-conclusion">
+        <h2 id="about-conclusion">Conclusion</h2>
+        <p>This compact belief state is enough to represent the uncertainty in the game. Under its rules—known probabilities, independent doors that stay fixed, and exact observations—the MDP finds an exact policy for minimizing expected steps through dynamic programming.</p>
+        <p>A shorter route on the map is not always the cheaper policy. Pursuing an uncertain door requires considering both its opening probability and the risk and reward of investigating it. The MDP accounts for those consequences instead of relying only on deterministic assumptions or a probability cutoff.</p>
+        <p className="about-signoff">I hope this is an interesting, though simple, exploration into why making good decisions under uncertainty requires understanding both the odds and the cost of finding out. Thanks for reading!</p>
+      </section>
     </div>
-    <p className="about-footnote">These results assume known probabilities, independent fixed doors, and exact observations. Planning times vary by device.</p>
   </section>;
 }
